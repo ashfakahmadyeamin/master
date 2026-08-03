@@ -4,6 +4,9 @@
 // POST /api/auth/2fa/verify — verifies the TOTP code and enables 2FA.
 // POST /api/auth/2fa/disable — disables 2FA (requires password).
 
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
+
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/api/middleware";
