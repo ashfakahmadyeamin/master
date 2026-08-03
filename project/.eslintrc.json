@@ -1,0 +1,13 @@
+{
+  "extends": ["next/core-web-vitals"],
+  "rules": {
+    // Catch common auth/secret mistakes early.
+    "no-restricted-syntax": [
+      "error",
+      {
+        "selector": "Literal[raw=/^(DATABASE_URL|SUPABASE_SERVICE_ROLE_KEY|NEXTAUTH_SECRET)/]",
+        "message": "Do not inline secrets — read from environment variables."
+      }
+    ]
+  }
+}

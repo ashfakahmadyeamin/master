@@ -1,0 +1,53 @@
+{
+  "monitoring": {
+    "uptime": {
+      "provider": "uptimerobot",
+      "config": {
+        "url": "https://streecha.example.com",
+        "interval_seconds": 60,
+        "alert_contacts": ["admin@streecha.example.com"],
+        "expected_status_codes": [200, 301, 302]
+      },
+      "alternatives": ["betterstack", "pingdom"],
+      "setup": "Create a monitor at https://uptimerobot.com pointing to your production URL"
+    },
+    "error_tracking": {
+      "provider": "sentry",
+      "config": {
+        "dsn_env_var": "SENTRY_DSN",
+        "environment": "production",
+        "traces_sample_rate": 0.1,
+        "profiles_sample_rate": 0.1
+      },
+      "setup": "1. Create a project at https://sentry.io 2. npm install @sentry/nextjs 3. Set SENTRY_DSN in .env 4. Wrap next.config.js with withSentryConfig"
+    },
+    "performance": {
+      "provider": "vercel-analytics",
+      "config": {
+        "web_vitals": true,
+        "speed_insights": true
+      },
+      "alternatives": ["google-page-speed-insights", "speedcurve"]
+    }
+  },
+  "alerts": {
+    "email": "admin@streecha.example.com",
+    "slack_webhook_env_var": "SLACK_WEBHOOK_URL",
+    "pagerduty_env_var": "PAGERDUTY_INTEGRATION_KEY"
+  },
+  "backup": {
+    "schedule": "0 2 * * *",
+    "script": "scripts/backup-db.sh",
+    "retention_days": 30,
+    "max_backups": 10,
+    "storage": "local (./backups/)"
+  },
+  "rollback": {
+    "method": "vercel-rollback",
+    "steps": [
+      "1. vercel ls — list deployments",
+      "2. vercel promote <deployment-url> — rollback to previous",
+      "3. Or use Vercel dashboard → Deployments → Promote"
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Leaflet map CSS */
+@import "leaflet/dist/leaflet.css";
+
+@layer base {
+  :root {
+    /* ---- Streecha brand palette (blueprint §2) as HSL ---- */
+    /* Navy + Ivory are the dominant surfaces; Gold is accent only; Garnet is CTA. */
+    --background: 42 36% 94%;          /* Ivory Linen #F8F2E4 */
+    --foreground: 20 39% 9%;           /* Espresso Charcoal #1E1712 */
+    --card: 42 36% 94%;
+    --card-foreground: 20 39% 9%;
+    --popover: 42 36% 94%;
+    --popover-foreground: 20 39% 9%;
+
+    --primary: 212 69% 14%;            /* Royal Navy #0B1F3B */
+    --primary-foreground: 42 36% 94%;
+    --secondary: 38 46% 48%;           /* Antique Gilt Gold #B8923D */
+    --secondary-foreground: 42 36% 94%;
+    --muted: 38 30% 88%;
+    --muted-foreground: 20 20% 40%;
+    --accent: 43 65% 66%;               /* Gilt Highlight #E8C874 */
+    --accent-foreground: 212 69% 14%;
+    --destructive: 349 65% 26%;        /* Garnet Borscht #6E1423 */
+    --destructive-foreground: 42 36% 94%;
+
+    --border: 38 30% 80%;
+    --input: 38 30% 80%;
+    --ring: 38 46% 48%;
+    --radius: 0.5rem;
+
+    --chart-1: 212 69% 14%;
+    --chart-2: 38 46% 48%;
+    --chart-3: 349 65% 26%;
+    --chart-4: 43 65% 66%;
+    --chart-5: 20 39% 9%;
+  }
+
+  .dark {
+    --background: 212 69% 14%;         /* Royal Navy #0B1F3B */
+    --foreground: 42 36% 94%;
+    --card: 212 69% 11%;
+    --card-foreground: 42 36% 94%;
+    --popover: 212 69% 11%;
+    --popover-foreground: 42 36% 94%;
+    --primary: 42 36% 94%;
+    --primary-foreground: 212 69% 14%;
+    --secondary: 38 46% 48%;
+    --secondary-foreground: 42 36% 94%;
+    --muted: 212 30% 20%;
+    --muted-foreground: 42 20% 70%;
+    --accent: 43 65% 66%;
+    --accent-foreground: 212 69% 14%;
+    --destructive: 349 65% 26%;
+    --destructive-foreground: 42 36% 94%;
+    --border: 212 30% 25%;
+    --input: 212 30% 25%;
+    --ring: 38 46% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Smooth theme transition */
+  *, *::before, *::after {
+    transition-property: background-color, border-color, color, fill, stroke;
+    transition-duration: 300ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  /* Disable transitions on splash to avoid flash */
+  .no-transition *, .no-transition *::before, .no-transition *::after {
+    transition: none !important;
+  }
+}
+
+@layer components {
+  /* Premium button base — used by all variants */
+  .btn-base {
+    @apply inline-flex items-center justify-center gap-2 font-medium
+           transition-all duration-300 ease-premium
+           focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring
+           focus-visible:ring-offset-2 focus-visible:ring-offset-background
+           disabled:pointer-events-none disabled:opacity-50
+           active:scale-[0.97];
+  }
+
+  /* Custom scrollbar */
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--secondary) / 0.6);
+  }
+
+  /* Text gradient utility */
+  .text-gradient-gold {
+    background: linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--accent)));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Glass morphism */
+  .glass {
+    background: hsl(var(--card) / 0.6);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid hsl(var(--border) / 0.5);
+  }
+}
+
+@layer utilities {
+  /* Reduced motion — respect user preference */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* Hide default cursor when custom cursor is active (desktop only) */
+  .cursor-none-desktop {
+    @media (pointer: fine) {
+      cursor: none;
+    }
+  }
+}

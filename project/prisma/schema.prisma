@@ -1,0 +1,253 @@
+// ============================================================================
+// Streecha Ukrainian Kitchen — Prisma Schema (Phase 2: full database)
+// ----------------------------------------------------------------------------
+// Backend: PostgreSQL (Supabase). Connection string lives in .env as
+// DATABASE_URL. Run `npx prisma generate` after changing this file.
+// Migrations are applied via the Supabase MCP apply_migration tool.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7 moved the connection URL out of the schema into prisma.config.ts
+  // (for the CLI) and the PrismaClient adapter (for the runtime).
+}
+
+// ---------------------------------------------------------------------------
+// Auth — NextAuth.js user + session accounts
+// ---------------------------------------------------------------------------
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  // Role-based access: admin, staff, customer
+  role          String    @default("customer")
+  // 2FA — stores hashed TOTP secret (null if 2FA not enabled)
+  twoFactorSecret String?
+  twoFactorEnabled Boolean @default(false)
+  // Password hash for credentials provider (null for OAuth-only users)
+  passwordHash  String?
+  // Password reset token + expiry
+  resetToken     String?
+  resetTokenExpiry DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  orders        Order[]
+  reviews       Review[]
+  notifications Notification[]
+  blogPosts     BlogPost[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ---------------------------------------------------------------------------
+// Menu Items (Products)
+// ---------------------------------------------------------------------------
+model MenuItem {
+  id          String   @id @default(cuid())
+  name        String
+  nameUk      String?
+  description String?
+  price       String   // e.g. "$10" or "6/$10 · 12/$18"
+  category    String   // soups, varenyky, mains, combo, desserts, drinks
+  image       String?
+  available   Boolean  @default(true)
+  featured    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  orderItems  OrderItem[]
+
+  @@map("menu_items")
+}
+
+// ---------------------------------------------------------------------------
+// Orders
+// ---------------------------------------------------------------------------
+model Order {
+  id          String     @id @default(cuid())
+  userId      String?
+  // Guest order info (for non-logged-in customers)
+  guestName   String?
+  guestEmail  String?
+  guestPhone  String?
+  status      String     @default("pending") // pending, confirmed, preparing, ready, completed, cancelled
+  totalAmount  Decimal    @db.Decimal(10, 2)
+  notes       String?
+  // Pickup or dine-in info
+  orderType   String     @default("pickup") // pickup, dinein
+  tableNumber String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  user        User?      @relation(fields: [userId], references: [id])
+  items       OrderItem[]
+  invoice     Invoice?
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String   @id @default(cuid())
+  orderId     String
+  menuItemId  String
+  quantity    Int      @default(1)
+  unitPrice   String   // snapshot of price at order time
+  notes       String?  // special requests per item
+
+  order       Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id])
+
+  @@map("order_items")
+}
+
+// ---------------------------------------------------------------------------
+// Invoices
+// ---------------------------------------------------------------------------
+model Invoice {
+  id            String   @id @default(cuid())
+  orderId       String   @unique
+  number        String   @unique // human-readable invoice number
+  status        String   @default("unpaid") // unpaid, paid, refunded
+  amount        Decimal  @db.Decimal(10, 2)
+  tax           Decimal  @db.Decimal(10, 2) @default(0)
+  total         Decimal  @db.Decimal(10, 2)
+  paymentMethod String?  // cash, card
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("invoices")
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+model Review {
+  id        String   @id @default(cuid())
+  userId    String?
+  name      String   // display name (from user or guest)
+  rating    Int      // 1-5
+  comment   String
+  source    String   @default("website") // website, google
+  approved  Boolean  @default(false) // admin must approve before displaying
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("reviews")
+}
+
+// ---------------------------------------------------------------------------
+// Locations (for multi-location support, currently single location)
+// ---------------------------------------------------------------------------
+model Location {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  city      String
+  state     String
+  zipCode   String
+  phone     String?
+  email     String?
+  hours     Json?    // { friday: "12-8pm", saturday: "12-8pm", sunday: "12-6pm" }
+  latitude  Float?
+  longitude Float?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("locations")
+}
+
+// ---------------------------------------------------------------------------
+// Blog / Content
+// ---------------------------------------------------------------------------
+model BlogPost {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  excerpt     String?
+  content     String
+  image       String?
+  published   Boolean  @default(false)
+  publishedAt DateTime?
+  authorId    String?
+  tags        String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author      User?    @relation(fields: [authorId], references: [id])
+
+  @@map("blog_posts")
+}
+
+// ---------------------------------------------------------------------------
+// Notifications
+// ---------------------------------------------------------------------------
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  type      String   // order_update, review_approved, newsletter, system
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  link      String?  // optional URL to navigate to
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
